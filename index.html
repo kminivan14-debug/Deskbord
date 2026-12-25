@@ -30,11 +30,13 @@
             flex-direction: column;
         }
 
-        /* Экран загрузки с анимацией */
+        /* Экран загрузки с яркой анимацией */
         #splash-screen {
             position: fixed;
             inset: 0;
-            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 50%, #ffe66d 100%);
+            background-size: 200% 200%;
+            animation: gradientMove 2.5s ease infinite;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -43,34 +45,46 @@
             transition: opacity 0.6s ease, visibility 0.6s ease;
         }
 
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
         .heart-anim {
-            font-size: 70px;
-            animation: heartbeat 1.2s infinite;
-            filter: drop-shadow(0 5px 15px rgba(255, 107, 129, 0.5));
+            font-size: 76px;
+            animation: heartbeat 1.1s infinite;
+            filter: drop-shadow(0 8px 18px rgba(255, 50, 90, 0.55));
         }
 
         #splash-screen h1 {
             margin-top: 15px;
-            font-size: 28px;
+            font-size: 30px;
             color: #fff;
-            text-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            text-shadow: 0 3px 12px rgba(0,0,0,0.2);
             letter-spacing: 1px;
+            animation: fadeInUp 0.8s ease;
         }
 
         @keyframes heartbeat {
             0% { transform: scale(1); }
-            15% { transform: scale(1.3); }
+            15% { transform: scale(1.32); }
             30% { transform: scale(1); }
-            45% { transform: scale(1.15); }
+            45% { transform: scale(1.18); }
             60% { transform: scale(1); }
         }
 
-        /* Фон с эмодзи */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Фон с эмодзи активной вкладки */
         #bg-pattern {
             position: fixed;
             inset: 0;
             z-index: 0;
-            opacity: 0.12;
+            opacity: 0.13;
             pointer-events: none;
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -86,9 +100,9 @@
             z-index: 10;
             text-align: center;
             padding: 12px;
-            background: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
+            border-bottom: 1px solid rgba(0,0,0,0.06);
             font-weight: 700;
             font-size: 18px;
             color: #444;
@@ -110,10 +124,10 @@
 
         .sticker {
             position: relative;
-            padding: 12px 10px 10px 10px;
+            padding: 14px 10px 10px 10px;
             border-radius: 12px;
-            border: 1.5px solid rgba(0, 0, 0, 0.15); /* Тонкая красивая рамка */
-            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+            border: 1.5px solid rgba(0, 0, 0, 0.18); /* Тонкая красивая рамка */
+            box-shadow: 0 3px 8px rgba(0,0,0,0.07);
             font-size: 14px;
             line-height: 1.3;
             word-wrap: break-word;
@@ -131,14 +145,14 @@
             right: 6px;
             background: none;
             border: none;
-            font-size: 16px;
+            font-size: 18px;
             color: rgba(0,0,0,0.45);
             cursor: pointer;
             line-height: 1;
             padding: 2px;
         }
 
-        /* Кнопка добавления (+) */
+        /* Кнопка добавления (+) снизу справа */
         #add-btn {
             position: fixed;
             bottom: 75px;
@@ -150,7 +164,7 @@
             color: white;
             border: none;
             font-size: 30px;
-            box-shadow: 0 4px 12px rgba(255, 107, 129, 0.45);
+            box-shadow: 0 4px 14px rgba(255, 107, 129, 0.5);
             z-index: 20;
             cursor: pointer;
             display: flex;
@@ -197,7 +211,7 @@
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.4);
+            background: rgba(0,0,0,0.42);
             display: none;
             justify-content: center;
             align-items: center;
@@ -212,24 +226,25 @@
             width: 100%;
             max-width: 320px;
             text-align: center;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+            animation: popIn 0.2s ease-out;
         }
 
-        .modal h3 { margin-bottom: 14px; font-size: 18px; }
+        .modal h3 { margin-bottom: 14px; font-size: 18px; color: #333; }
 
         .colors {
             display: flex;
             justify-content: center;
             gap: 12px;
             flex-wrap: wrap;
-            margin-bottom: 10px;
+            margin-bottom: 14px;
         }
 
         .color-circle {
             width: 38px;
             height: 38px;
             border-radius: 50%;
-            border: 2px solid rgba(0,0,0,0.1);
+            border: 2px solid rgba(0,0,0,0.12);
             cursor: pointer;
         }
 
@@ -337,8 +352,8 @@
         <div class="modal">
             <h3>Точно хотите удалить?</h3>
             <div class="btn-row">
-                <button class="btn btn-secondary" id="confirm-yes">Да</button>
-                <button class="btn btn-primary" id="confirm-no">Нет</button>
+                <button class="btn btn-primary" id="confirm-yes">Да, удалить</button>
+                <button class="btn btn-secondary" id="confirm-no">Нет</button>
             </div>
         </div>
     </div>
@@ -346,8 +361,8 @@
     <!-- Окно 4: Поздравление -->
     <div class="modal-overlay" id="congrats-modal">
         <div class="modal">
-            <h3 style="font-size: 22px;">🎉</h3>
-            <h3 style="margin-bottom: 16px;">Ты выполнила цель! ❤️</h3>
+            <h3 style="font-size: 28px; margin-bottom: 8px;">🎉</h3>
+            <h3 style="margin-bottom: 16px;">Ты выполнила цель! Поздравляю ❤️</h3>
             <button class="btn btn-primary" style="width:100%" onclick="closeModals()">Ура!</button>
         </div>
     </div>
@@ -368,7 +383,7 @@
         let selectedColor = '#ffebf0';
         let stickerToDelete = null;
 
-        // Загрузка данных (пока сохраняются локально в телефоне)
+        // Загрузка данных (локально)
         let data = JSON.parse(localStorage.getItem('love_board_data')) || {
             schedule: [{ text: 'Погулять вечером в пятницу', color: '#e3f2fd' }],
             tasks: [{ text: 'Купить вкусняшек к фильму', color: '#e8f5e9' }],
@@ -453,13 +468,15 @@
                 data[currentTab].splice(stickerToDelete, 1);
                 saveData();
                 renderBoard();
+                stickerToDelete = null;
             }
             closeModals();
+            document.getElementById('congrats-modal').style.display = 'flex';
         });
 
         document.getElementById('confirm-no').addEventListener('click', () => {
+            stickerToDelete = null;
             closeModals();
-            document.getElementById('congrats-modal').style.display = 'flex';
         });
 
         function closeModals() {
