@@ -1,606 +1,472 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>Доска Любви</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      width: 100vw;
-      height: 100vh;
-      overflow: hidden;
-      background: #fef9c3;
-      font-family: system-ui, -apple-system, sans-serif;
-      color: #1c1917;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Доска Любви</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-color: #fff9db; /* Нежно-желтый фон */
+            --nav-bg: #ffffff;
+            --accent: #ff6b81;
+            --text-color: #333;
+        }
 
-    /* Яркая заставка при входе */
-    .splash {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(135deg, #ff6b9d, #facc15, #fb7185, #fde047);
-      background-size: 300% 300%;
-      animation: bgShift 3.2s ease infinite;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      z-index: 999;
-      transition: opacity 0.5s ease, visibility 0.5s ease, transform 0.5s ease;
-    }
-    .splash.hide {
-      opacity: 0;
-      visibility: hidden;
-      transform: scale(1.06);
-    }
-    .splash-ring {
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 112px;
-      height: 112px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.28);
-      box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.14), 0 18px 40px rgba(190, 24, 93, 0.35);
-      animation: popIn 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .splash-heart {
-      font-size: 56px;
-      animation: heartBeat 0.95s infinite ease-in-out;
-      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
-    }
-    .splash-title {
-      font-size: 32px;
-      font-weight: 800;
-      color: #fff;
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
-      letter-spacing: 0.4px;
-      animation: titleRise 0.7s ease both;
-    }
-    .splash-sparkles {
-      font-size: 22px;
-      letter-spacing: 10px;
-      animation: floatSpark 1.4s ease-in-out infinite alternate;
-    }
-    @keyframes bgShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-    @keyframes heartBeat {
-      0%, 100% { transform: scale(1); }
-      30% { transform: scale(1.24); }
-      60% { transform: scale(0.96); }
-    }
-    @keyframes popIn {
-      from { transform: scale(0.4) rotate(-12deg); opacity: 0; }
-      to { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-    @keyframes titleRise {
-      from { transform: translateY(18px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    @keyframes floatSpark {
-      from { transform: translateY(0); }
-      to { transform: translateY(-6px); }
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    /* Верхняя плашка текущей вкладки */
-    .header-bar {
-      position: fixed;
-      top: 10px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 200;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid rgba(217, 119, 6, 0.22);
-      backdrop-filter: blur(8px);
-      padding: 7px 18px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 700;
-      color: #78350f;
-      box-shadow: 0 6px 18px rgba(180, 83, 9, 0.12);
-    }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
 
-    /* Нежно-жёлтый фон с узором из эмодзи текущей вкладки */
-    .board-scroll {
-      position: fixed;
-      top: 54px;
-      bottom: 68px;
-      left: 0;
-      right: 0;
-      overflow-y: auto;
-      padding: 12px 12px 92px;
-      -webkit-overflow-scrolling: touch;
-      background: linear-gradient(180deg, #fef9c3 0%, #fef08a 100%);
-      position: fixed;
-    }
-    .emoji-bg {
-      position: fixed;
-      top: 54px;
-      bottom: 68px;
-      left: 0;
-      right: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      place-items: center;
-      opacity: 0.13;
-      font-size: 34px;
-      user-select: none;
-    }
-    .board-scroll {
-      z-index: 1;
-      background: transparent;
-    }
-    #board {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 11px;
-      max-width: 560px;
-      margin: 0 auto;
-    }
+        /* Экран загрузки с анимацией */
+        #splash-screen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.6s ease, visibility 0.6s ease;
+        }
 
-    .note {
-      position: relative;
-      min-height: 122px;
-      padding: 26px 10px 10px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(120, 53, 15, 0.22);
-      box-shadow: 0 6px 16px rgba(120, 53, 15, 0.14);
-      display: flex;
-      flex-direction: column;
-    }
-    .note-header {
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 24px;
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      padding: 0 8px;
-      background: rgba(0, 0, 0, 0.06);
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 12px 12px 0 0;
-    }
-    .note-header button {
-      border: none;
-      background: transparent;
-      font-size: 17px;
-      font-weight: bold;
-      cursor: pointer;
-      color: rgba(28, 25, 23, 0.65);
-      line-height: 1;
-    }
-    .note textarea {
-      width: 100%;
-      flex: 1;
-      border: none;
-      background: transparent;
-      resize: none;
-      outline: none;
-      font-size: 13.5px;
-      line-height: 1.38;
-      color: #1c1917;
-      font-family: inherit;
-    }
+        .heart-anim {
+            font-size: 70px;
+            animation: heartbeat 1.2s infinite;
+            filter: drop-shadow(0 5px 15px rgba(255, 107, 129, 0.5));
+        }
 
-    /* Плавающая кнопка создания стикера снизу справа */
-    .fab {
-      position: fixed;
-      right: 16px;
-      bottom: 84px;
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.85);
-      background: linear-gradient(135deg, #f43f5e, #f59e0b);
-      color: #fff;
-      font-size: 30px;
-      font-weight: 700;
-      line-height: 1;
-      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.35);
-      cursor: pointer;
-      z-index: 260;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.15s ease;
-    }
-    .fab:active { transform: scale(0.92); }
+        #splash-screen h1 {
+            margin-top: 15px;
+            font-size: 28px;
+            color: #fff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.15);
+            letter-spacing: 1px;
+        }
 
-    /* Модальные окна (выбор цвета -> ввод текста, подтверждение удаления) */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(28, 25, 23, 0.55);
-      backdrop-filter: blur(5px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-      z-index: 700;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: 100%;
-      max-width: 360px;
-      background: #fffbeb;
-      border: 1.5px solid rgba(120, 53, 15, 0.25);
-      border-radius: 18px;
-      padding: 18px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      text-align: center;
-    }
-    .modal-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: #451a03;
-    }
-    .color-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px;
-    }
-    .color-swatch {
-      height: 44px;
-      border-radius: 12px;
-      border: 2px solid rgba(28, 25, 23, 0.2);
-      cursor: pointer;
-      transition: transform 0.12s ease;
-    }
-    .color-swatch:active { transform: scale(0.92); }
-    .modal-textarea {
-      width: 100%;
-      min-height: 120px;
-      border-radius: 12px;
-      border: 1.5px solid rgba(120, 53, 15, 0.25);
-      padding: 12px;
-      font-size: 14px;
-      font-family: inherit;
-      color: #1c1917;
-      outline: none;
-      resize: vertical;
-    }
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-    .btn {
-      flex: 1;
-      border: none;
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-primary { background: #f59e0b; color: #1c1917; }
-    .btn-danger { background: #ef4444; color: #fff; }
-    .btn-muted { background: #e7e5e4; color: #292524; }
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            15% { transform: scale(1.3); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+            60% { transform: scale(1); }
+        }
 
-    /* Тост-поздравление */
-    .toast {
-      position: fixed;
-      bottom: 86px;
-      left: 50%;
-      transform: translateX(-50%) translateY(10px);
-      background: #1c1917;
-      color: #fef08a;
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      z-index: 900;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      white-space: nowrap;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
-    }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+        /* Фон с эмодзи */
+        #bg-pattern {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            opacity: 0.12;
+            pointer-events: none;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 20px;
+            padding: 20px;
+            font-size: 28px;
+            overflow: hidden;
+        }
 
-    /* Нижнее меню */
-    .bottom-nav {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      height: 68px;
-      padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
-      background: rgba(28, 25, 23, 0.95);
-      backdrop-filter: blur(10px);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      z-index: 300;
-    }
-    .nav-btn {
-      border: none;
-      border-radius: 12px;
-      background: transparent;
-      color: #a8a29e;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-    }
-    .nav-btn.active {
-      background: rgba(250, 204, 21, 0.18);
-      color: #fef08a;
-    }
-  </style>
+        /* Шапка */
+        header {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            font-weight: 700;
+            font-size: 18px;
+            color: #444;
+        }
+
+        /* Область стикеров (примерно 10 на экран) */
+        #board {
+            position: relative;
+            z-index: 5;
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 12px 85px 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-auto-rows: minmax(105px, max-content);
+            gap: 10px;
+            align-content: start;
+        }
+
+        .sticker {
+            position: relative;
+            padding: 12px 10px 10px 10px;
+            border-radius: 12px;
+            border: 1.5px solid rgba(0, 0, 0, 0.15); /* Тонкая красивая рамка */
+            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+            font-size: 14px;
+            line-height: 1.3;
+            word-wrap: break-word;
+            animation: popIn 0.25s ease-out;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            background: none;
+            border: none;
+            font-size: 16px;
+            color: rgba(0,0,0,0.45);
+            cursor: pointer;
+            line-height: 1;
+            padding: 2px;
+        }
+
+        /* Кнопка добавления (+) */
+        #add-btn {
+            position: fixed;
+            bottom: 75px;
+            right: 18px;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: white;
+            border: none;
+            font-size: 30px;
+            box-shadow: 0 4px 12px rgba(255, 107, 129, 0.45);
+            z-index: 20;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Нижняя навигация */
+        nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 62px;
+            background: var(--nav-bg);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid rgba(0,0,0,0.08);
+            z-index: 20;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        .tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            color: #888;
+            background: none;
+            border: none;
+            cursor: pointer;
+            flex: 1;
+            gap: 2px;
+        }
+
+        .tab .icon { font-size: 20px; }
+        .tab.active {
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* Модальные окна */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .modal h3 { margin-bottom: 14px; font-size: 18px; }
+
+        .colors {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .color-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 2px solid rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+
+        textarea {
+            width: 100%;
+            height: 90px;
+            border-radius: 10px;
+            border: 1.5px solid #ddd;
+            padding: 10px;
+            font-size: 14px;
+            resize: none;
+            margin-bottom: 12px;
+            outline: none;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-secondary { background: #eee; color: #333; }
+    </style>
 </head>
 <body>
-  <div class="splash" id="splash">
-    <div class="splash-sparkles">✨ 💖 ✨</div>
-    <div class="splash-ring"><div class="splash-heart">❤️</div></div>
-    <div class="splash-title">Доска Любви</div>
-  </div>
 
-  <div class="header-bar" id="headerBar">📅 Расписание</div>
-  <div class="emoji-bg" id="emojiBg" aria-hidden="true"></div>
+    <!-- Экран приветствия -->
+    <div id="splash-screen">
+        <div class="heart-anim">❤️</div>
+        <h1>Доска Любви</h1>
+    </div>
 
-  <div class="board-scroll">
+    <!-- Фон с эмодзи -->
+    <div id="bg-pattern"></div>
+
+    <!-- Шапка -->
+    <header id="page-title">Расписание</header>
+
+    <!-- Доска со стикерами -->
     <div id="board"></div>
-  </div>
 
-  <button class="fab" onclick="openColorPicker()" aria-label="Добавить стикер">+</button>
+    <!-- Кнопка добавления -->
+    <button id="add-btn">+</button>
 
-  <!-- Шаг 1: Выбор цвета -->
-  <div class="modal-backdrop" id="colorModal">
-    <div class="modal-card">
-      <div class="modal-title">Выбери цвет стикера</div>
-      <div class="color-grid">
-        <button class="color-swatch" style="background:#fef08a" onclick="pickColor('#fef08a')" title="Жёлтый"></button>
-        <button class="color-swatch" style="background:#fbcfe8" onclick="pickColor('#fbcfe8')" title="Розовый"></button>
-        <button class="color-swatch" style="background:#bae6fd" onclick="pickColor('#bae6fd')" title="Голубой"></button>
-        <button class="color-swatch" style="background:#86efac" onclick="pickColor('#86efac')" title="Зелёный"></button>
-        <button class="color-swatch" style="background:#fca5a5" onclick="pickColor('#fca5a5')" title="Красный"></button>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-muted" onclick="closeModals()">Отмена</button>
-      </div>
+    <!-- Нижнее меню -->
+    <nav>
+        <button class="tab active" data-tab="schedule" data-emoji="📅" data-name="Расписание">
+            <span class="icon">📅</span>Расписание
+        </button>
+        <button class="tab" data-tab="tasks" data-emoji="✅" data-name="Дела">
+            <span class="icon">✅</span>Дела
+        </button>
+        <button class="tab" data-tab="dream" data-emoji="✨" data-name="Мечта">
+            <span class="icon">✨</span>Мечта
+        </button>
+        <button class="tab" data-tab="savings" data-emoji="💰" data-name="Копим">
+            <span class="icon">💰</span>Копим
+        </button>
+        <button class="tab" data-tab="notes" data-emoji="📝" data-name="Заметки">
+            <span class="icon">📝</span>Заметки
+        </button>
+    </nav>
+
+    <!-- Окно 1: Выбор цвета -->
+    <div class="modal-overlay" id="color-modal">
+        <div class="modal">
+            <h3>Выбери цвет стикера</h3>
+            <div class="colors">
+                <div class="color-circle" style="background: #ffebf0;" data-color="#ffebf0"></div>
+                <div class="color-circle" style="background: #e3f2fd;" data-color="#e3f2fd"></div>
+                <div class="color-circle" style="background: #e8f5e9;" data-color="#e8f5e9"></div>
+                <div class="color-circle" style="background: #fff3e0;" data-color="#fff3e0"></div>
+                <div class="color-circle" style="background: #f3e5f5;" data-color="#f3e5f5"></div>
+                <div class="color-circle" style="background: #fff9c4;" data-color="#fff9c4"></div>
+            </div>
+            <button class="btn btn-secondary" style="width:100%" onclick="closeModals()">Отмена</button>
+        </div>
     </div>
-  </div>
 
-  <!-- Шаг 2: Ввод текста -->
-  <div class="modal-backdrop" id="textModal">
-    <div class="modal-card">
-      <div class="modal-title">Напиши текст стикера</div>
-      <textarea class="modal-textarea" id="newNoteText" placeholder="Что хочешь записать..."></textarea>
-      <div class="modal-actions">
-        <button class="btn btn-muted" onclick="openColorPicker()">Назад</button>
-        <button class="btn btn-primary" onclick="confirmCreateNote()">Сохранить</button>
-      </div>
+    <!-- Окно 2: Ввод текста -->
+    <div class="modal-overlay" id="text-modal">
+        <div class="modal">
+            <h3>Напиши послание</h3>
+            <textarea id="sticker-text" placeholder="Введите текст..."></textarea>
+            <div class="btn-row">
+                <button class="btn btn-secondary" onclick="closeModals()">Отмена</button>
+                <button class="btn btn-primary" id="save-sticker">Прикрепить</button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <!-- Подтверждение удаления -->
-  <div class="modal-backdrop" id="deleteModal">
-    <div class="modal-card">
-      <div class="modal-title">Точно хотите удалить?</div>
-      <div class="modal-actions">
-        <button class="btn btn-danger" onclick="confirmDeleteNote()">Да</button>
-        <button class="btn btn-muted" onclick="cancelDeleteNote()">Нет</button>
-      </div>
+    <!-- Окно 3: Подтверждение удаления -->
+    <div class="modal-overlay" id="delete-modal">
+        <div class="modal">
+            <h3>Точно хотите удалить?</h3>
+            <div class="btn-row">
+                <button class="btn btn-secondary" id="confirm-yes">Да</button>
+                <button class="btn btn-primary" id="confirm-no">Нет</button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div class="toast" id="toast">Ты выполнила цель! 🎉</div>
+    <!-- Окно 4: Поздравление -->
+    <div class="modal-overlay" id="congrats-modal">
+        <div class="modal">
+            <h3 style="font-size: 22px;">🎉</h3>
+            <h3 style="margin-bottom: 16px;">Ты выполнила цель! ❤️</h3>
+            <button class="btn btn-primary" style="width:100%" onclick="closeModals()">Ура!</button>
+        </div>
+    </div>
 
-  <nav class="bottom-nav" id="bottomNav">
-    <button class="nav-btn active" data-page="schedule" data-emoji="📅" data-label="Расписание">📅<span>Расписание</span></button>
-    <button class="nav-btn" data-page="tasks" data-emoji="✅" data-label="Дела">✅<span>Дела</span></button>
-    <button class="nav-btn" data-page="dream" data-emoji="✨" data-label="Мечта">✨<span>Мечта</span></button>
-    <button class="nav-btn" data-page="savings" data-emoji="💰" data-label="Копим">💰<span>Копим</span></button>
-    <button class="nav-btn" data-page="notes" data-emoji="📝" data-label="Заметки">📝<span>Заметки</span></button>
-  </nav>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+        // Убираем заставку через 2.2 секунды
+        setTimeout(() => {
+            const splash = document.getElementById('splash-screen');
+            splash.style.opacity = '0';
+            setTimeout(() => splash.style.visibility = 'hidden', 600);
+        }, 2200);
 
-    const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+        let currentTab = 'schedule';
+        let currentEmoji = '📅';
+        let selectedColor = '#ffebf0';
+        let stickerToDelete = null;
 
-    const splash = document.getElementById("splash");
-    const hideSplash = () => splash.classList.add("hide");
-    setTimeout(hideSplash, 2100);
-    splash.addEventListener("click", hideSplash);
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBJMmK0DhkjGn0d808vB-jSh42zmjy9WZ8",
-      authDomain: "deskbord-e6081.firebaseapp.com",
-      projectId: "deskbord-e6081",
-      storageBucket: "deskbord-e6081.firebasestorage.app",
-      messagingSenderId: "788538722588",
-      appId: "1:788538722588:web:06d811c1396874308b92d9",
-      measurementId: "G-T9D9Z2RH6Q"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const PAGES = ["schedule", "tasks", "dream", "savings", "notes"];
-    let currentPage = PAGES.includes(localStorage.getItem("deskbord_page"))
-      ? localStorage.getItem("deskbord_page")
-      : "schedule";
-
-    const board = document.getElementById("board");
-    const headerBar = document.getElementById("headerBar");
-    const emojiBg = document.getElementById("emojiBg");
-    const navButtons = [...document.querySelectorAll(".nav-btn")];
-
-    const colorModal = document.getElementById("colorModal");
-    const textModal = document.getElementById("textModal");
-    const deleteModal = document.getElementById("deleteModal");
-    const newNoteText = document.getElementById("newNoteText");
-    const toast = document.getElementById("toast");
-
-    let selectedColor = "#fef08a";
-    let pendingDeleteId = null;
-    let elements = new Map();
-    let unsubscribe = null;
-    let toastTimer = null;
-
-    function showToast(text) {
-      toast.textContent = text;
-      toast.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
-    }
-
-    function updatePageDecor(page) {
-      const activeBtn = navButtons.find((b) => b.dataset.page === page) || navButtons[0];
-      const emoji = activeBtn.dataset.emoji;
-      const label = activeBtn.dataset.label;
-      headerBar.textContent = `${emoji} ${label}`;
-      emojiBg.innerHTML = Array.from({ length: 35 }, () => `<span>${emoji}</span>`).join("");
-    }
-
-    window.openColorPicker = function () {
-      textModal.classList.remove("open");
-      deleteModal.classList.remove("open");
-      colorModal.classList.add("open");
-    };
-
-    window.pickColor = function (color) {
-      selectedColor = color;
-      colorModal.classList.remove("open");
-      newNoteText.value = "";
-      textModal.style.setProperty("--draft-color", color);
-      document.querySelector("#textModal .modal-card").style.background = color;
-      textModal.classList.add("open");
-      setTimeout(() => newNoteText.focus(), 60);
-    };
-
-    window.closeModals = function () {
-      colorModal.classList.remove("open");
-      textModal.classList.remove("open");
-      deleteModal.classList.remove("open");
-      pendingDeleteId = null;
-    };
-
-    window.confirmCreateNote = async function () {
-      const text = newNoteText.value.trim();
-      const note = {
-        id: Date.now().toString(),
-        color: selectedColor,
-        text
-      };
-      closeModals();
-      await saveNote(note);
-    };
-
-    window.confirmDeleteNote = async function () {
-      if (!pendingDeleteId) return;
-      const id = pendingDeleteId;
-      closeModals();
-      await deleteDoc(doc(getNotesCol(currentPage), id));
-    };
-
-    window.cancelDeleteNote = function () {
-      closeModals();
-      showToast("Ты выполнила цель! 🎉");
-    };
-
-    function getNotesCol(page) {
-      return collection(db, "rooms", "our_room", "pages", page, "notes");
-    }
-
-    function saveNote(note) {
-      return setDoc(doc(getNotesCol(currentPage), note.id), note);
-    }
-
-    function upsertNoteEl(note) {
-      let el = elements.get(note.id);
-      if (!el) {
-        el = document.createElement("div");
-        el.className = "note";
-
-        const header = document.createElement("div");
-        header.className = "note-header";
-
-        const delBtn = document.createElement("button");
-        delBtn.textContent = "×";
-        delBtn.onclick = () => {
-          pendingDeleteId = note.id;
-          deleteModal.classList.add("open");
-        };
-        header.appendChild(delBtn);
-
-        const area = document.createElement("textarea");
-        area.placeholder = "Напиши...";
-        let typingTimer;
-        area.oninput = () => {
-          clearTimeout(typingTimer);
-          typingTimer = setTimeout(() => {
-            saveNote({ id: note.id, color: note.color, text: area.value });
-          }, 250);
+        // Загрузка данных (пока сохраняются локально в телефоне)
+        let data = JSON.parse(localStorage.getItem('love_board_data')) || {
+            schedule: [{ text: 'Погулять вечером в пятницу', color: '#e3f2fd' }],
+            tasks: [{ text: 'Купить вкусняшек к фильму', color: '#e8f5e9' }],
+            dream: [{ text: 'Поездка вместе на море', color: '#ffebf0' }],
+            savings: [{ text: 'Отложить 1000₽ на подарок', color: '#fff3e0' }],
+            notes: [{ text: 'Я тебя очень люблю ❤️', color: '#f3e5f5' }]
         };
 
-        el.appendChild(header);
-        el.appendChild(area);
-        board.appendChild(el);
-        elements.set(note.id, el);
-      }
+        function saveData() {
+            localStorage.setItem('love_board_data', JSON.stringify(data));
+        }
 
-      el.style.background = note.color || "#fef08a";
-      const area = el.querySelector("textarea");
-      if (document.activeElement !== area) area.value = note.text || "";
-    }
+        function renderBg(emoji) {
+            const bg = document.getElementById('bg-pattern');
+            bg.innerHTML = Array(45).fill(`<span>${emoji}</span>`).join('');
+        }
 
-    function subscribePage(page) {
-      if (unsubscribe) unsubscribe();
-      board.innerHTML = "";
-      elements.clear();
-      updatePageDecor(page);
+        function renderBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            const items = data[currentTab] || [];
 
-      navButtons.forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.page === page);
-      });
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'sticker';
+                div.style.backgroundColor = item.color;
+                div.innerHTML = `
+                    <button class="delete-btn" onclick="askDelete(${index})">×</button>
+                    <div>${item.text}</div>
+                `;
+                board.appendChild(div);
+            });
+            renderBg(currentEmoji);
+        }
 
-      unsubscribe = onSnapshot(getNotesCol(page), (snapshot) => {
-        snapshot.docChanges().forEach((change) => {
-          if (change.type === "removed") {
-            elements.get(change.doc.id)?.remove();
-            elements.delete(change.doc.id);
-          } else {
-            upsertNoteEl({ id: change.doc.id, ...change.doc.data() });
-          }
+        // Переключение вкладок
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentTab = tab.dataset.tab;
+                currentEmoji = tab.dataset.emoji;
+                document.getElementById('page-title').textContent = tab.dataset.name;
+                renderBoard();
+            });
         });
-      });
-    }
 
-    navButtons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentPage = btn.dataset.page;
-        localStorage.setItem("deskbord_page", currentPage);
-        subscribePage(currentPage);
-      });
-    });
+        // Добавление: шаг 1 (выбор цвета)
+        document.getElementById('add-btn').addEventListener('click', () => {
+            document.getElementById('color-modal').style.display = 'flex';
+        });
 
-    subscribePage(currentPage);
-  </script>
+        // Добавление: шаг 2 (переход к тексту)
+        document.querySelectorAll('.color-circle').forEach(circle => {
+            circle.addEventListener('click', () => {
+                selectedColor = circle.dataset.color;
+                closeModals();
+                document.getElementById('sticker-text').value = '';
+                document.getElementById('text-modal').style.display = 'flex';
+                document.getElementById('sticker-text').focus();
+            });
+        });
+
+        // Сохранение стикера
+        document.getElementById('save-sticker').addEventListener('click', () => {
+            const text = document.getElementById('sticker-text').value.trim();
+            if (!text) return;
+            data[currentTab].push({ text, color: selectedColor });
+            saveData();
+            renderBoard();
+            closeModals();
+        });
+
+        // Удаление
+        window.askDelete = function(index) {
+            stickerToDelete = index;
+            document.getElementById('delete-modal').style.display = 'flex';
+        };
+
+        document.getElementById('confirm-yes').addEventListener('click', () => {
+            if (stickerToDelete !== null) {
+                data[currentTab].splice(stickerToDelete, 1);
+                saveData();
+                renderBoard();
+            }
+            closeModals();
+        });
+
+        document.getElementById('confirm-no').addEventListener('click', () => {
+            closeModals();
+            document.getElementById('congrats-modal').style.display = 'flex';
+        });
+
+        function closeModals() {
+            document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+        }
+
+        renderBoard();
+    </script>
 </body>
 </html>
