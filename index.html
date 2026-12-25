@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Наша доска</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #2b2623;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 96vw;
+      z-index: 200;
+      background: rgba(20, 20, 20, 0.82);
+      padding: 8px 10px;
+      border-radius: 24px;
+      backdrop-filter: blur(8px);
+    }
+    .toolbar button {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      color: #1c1917;
+    }
+    .center-btn {
+      background: #e7e5e4 !important;
+      color: #1c1917 !important;
+    }
+    .viewport {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      position: relative;
+      cursor: grab;
+    }
+    .viewport.panning { cursor: grabbing; }
+    #board {
+      position: absolute;
+      width: 3000px;
+      height: 2200px;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      background-color: #2b2623;
+      background-image: radial-gradient(#4a403a 1.2px, transparent 1.2px);
+      background-size: 24px 24px;
+    }
+    .note {
+      position: absolute;
+      width: 180px;
+      min-height: 150px;
+      padding: 28px 10px 10px;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      touch-action: none;
+    }
+    .note-header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 24px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 0 6px;
+      cursor: grab;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 6px 6px 0 0;
+    }
+    .note-header button {
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      color: rgba(0, 0, 0, 0.6);
+    }
+    .note textarea {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: transparent;
+      resize: none;
+      outline: none;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #1c1917;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button style="background:#fef08a" onclick="addNote('#fef08a')">+ Жёлтый</button>
+    <button style="background:#fbcfe8" onclick="addNote('#fbcfe8')">+ Розовый</button>
+    <button style="background:#bae6fd" onclick="addNote('#bae6fd')">+ Голубой</button>
+    <button style="background:#86efac" onclick="addNote('#86efac')">+ Зелёный</button>
+    <button style="background:#fca5a5" onclick="addNote('#fca5a5')">+ Красный</button>
+    <button class="center-btn" onclick="resetView()">Центр</button>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div id="board"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJMmK0DhkjGn0d808vB-jSh42zmjy9WZ8",
+      authDomain: "deskbord-e6081.firebaseapp.com",
+      projectId: "deskbord-e6081",
+      storageBucket: "deskbord-e6081.firebasestorage.app",
+      messagingSenderId: "788538722588",
+      appId: "1:788538722588:web:06d811c1396874308b92d9",
+      measurementId: "G-T9D9Z2RH6Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const BOARD_W = 3000;
+    const BOARD_H = 2200;
+
+    const notesCol = collection(db, "rooms", "our_room", "notes");
+    const viewport = document.getElementById("viewport");
+    const board = document.getElementById("board");
+    const elements = new Map();
+
+    // Камера / панорамирование по большому полю
+    let camX = -(BOARD_W / 2 - window.innerWidth / 2);
+    let camY = -(BOARD_H / 2 - window.innerHeight / 2);
+
+    function applyCamera() {
+      board.style.transform = `translate(${camX}px, ${camY}px)`;
+    }
+    applyCamera();
+
+    window.resetView = function () {
+      camX = -(BOARD_W / 2 - window.innerWidth / 2);
+      camY = -(BOARD_H / 2 - window.innerHeight / 2);
+      applyCamera();
+    };
+
+    let panActive = false, panStartX = 0, panStartY = 0, panOrigX = 0, panOrigY = 0;
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.target !== viewport && e.target !== board) return;
+      panActive = true;
+      viewport.classList.add("panning");
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      panOrigX = camX;
+      panOrigY = camY;
+      viewport.setPointerCapture(e.pointerId);
+    });
+    viewport.addEventListener("pointermove", (e) => {
+      if (!panActive) return;
+      camX = panOrigX + (e.clientX - panStartX);
+      camY = panOrigY + (e.clientY - panStartY);
+      applyCamera();
+    });
+    viewport.addEventListener("pointerup", () => {
+      panActive = false;
+      viewport.classList.remove("panning");
+    });
+
+    function saveNote(note) {
+      return setDoc(doc(notesCol, note.id), note);
+    }
+
+    window.addNote = async function (color) {
+      const centerX = -camX + window.innerWidth / 2 - 90;
+      const centerY = -camY + window.innerHeight / 2 - 75;
+      const note = {
+        id: Date.now().toString(),
+        x: Math.max(20, Math.min(BOARD_W - 200, centerX + (Math.random() * 80 - 40))),
+        y: Math.max(20, Math.min(BOARD_H - 180, centerY + (Math.random() * 80 - 40))),
+        color,
+        text: ""
+      };
+      await saveNote(note);
+    };
+
+    function upsertNoteEl(note) {
+      let el = elements.get(note.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "note";
+
+        const header = document.createElement("div");
+        header.className = "note-header";
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "×";
+        delBtn.onclick = () => deleteDoc(doc(notesCol, note.id));
+        header.appendChild(delBtn);
+
+        const area = document.createElement("textarea");
+        area.placeholder = "Напиши послание...";
+        let typingTimer;
+        area.oninput = () => {
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(() => {
+            saveNote({ ...note, text: area.value });
+          }, 250);
+        };
+
+        let startX, startY, origX, origY, curX = note.x, curY = note.y;
+        header.onpointerdown = (e) => {
+          if (e.target === delBtn) return;
+          header.setPointerCapture(e.pointerId);
+          startX = e.clientX; startY = e.clientY;
+          origX = curX; origY = curY;
+
+          header.onpointermove = (ev) => {
+            curX = Math.max(0, Math.min(BOARD_W - 180, origX + (ev.clientX - startX)));
+            curY = Math.max(0, Math.min(BOARD_H - 150, origY + (ev.clientY - startY)));
+            el.style.left = curX + "px";
+            el.style.top = curY + "px";
+          };
+          header.onpointerup = () => {
+            header.onpointermove = null;
+            header.onpointerup = null;
+            saveNote({ ...note, x: curX, y: curY, text: area.value });
+          };
+        };
+
+        el.appendChild(header);
+        el.appendChild(area);
+        board.appendChild(el);
+        elements.set(note.id, el);
+      }
+
+      el.style.left = note.x + "px";
+      el.style.top = note.y + "px";
+      el.style.background = note.color;
+      const area = el.querySelector("textarea");
+      if (document.activeElement !== area) area.value = note.text || "";
+    }
+
+    onSnapshot(notesCol, (snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "removed") {
+          elements.get(change.doc.id)?.remove();
+          elements.delete(change.doc.id);
+        } else {
+          upsertNoteEl({ id: change.doc.id, ...change.doc.data() });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
