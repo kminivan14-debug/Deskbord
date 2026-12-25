@@ -50,37 +50,72 @@
       50% { transform: scale(1.16); }
     }
 
-    /* Верхняя панель цветов */
-    .toolbar {
+    /* Верхняя панель: цвета + кнопка пригласить */
+    .topbar {
       position: fixed;
-      top: 10px;
+      top: 8px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 96vw;
+      max-width: 560px;
+      z-index: 200;
+    }
+    .toolbar {
+      display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 6px;
-      max-width: 96vw;
-      z-index: 200;
+      gap: 5px;
       background: rgba(20, 20, 20, 0.85);
-      padding: 8px 10px;
-      border-radius: 22px;
+      padding: 6px 8px;
+      border-radius: 20px;
       backdrop-filter: blur(8px);
+      width: 100%;
     }
     .toolbar button {
       border: none;
       border-radius: 999px;
-      padding: 6px 11px;
+      padding: 6px 10px;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 11px;
       cursor: pointer;
       color: #1c1917;
+    }
+    .room-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #d6d3d1;
+    }
+    .invite-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(254, 240, 138, 0.2);
+      color: #fef08a;
+      border: 1px solid rgba(254, 240, 138, 0.35);
+      cursor: pointer;
+    }
+    .new-room-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e7e5e4;
+      cursor: pointer;
     }
 
     /* Удобная сетка ~10 стикеров на экран */
     .board-scroll {
       position: fixed;
-      top: 64px;
+      top: 90px;
       bottom: 68px;
       left: 0;
       right: 0;
@@ -138,6 +173,25 @@
       font-family: inherit;
     }
 
+    /* Всплывающее уведомление */
+    .toast {
+      position: fixed;
+      bottom: 82px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 20, 20, 0.92);
+      color: #fef08a;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
     /* Нижнее меню */
     .bottom-nav {
       position: fixed;
@@ -181,17 +235,26 @@
     <div class="splash-title">Доска Любви</div>
   </div>
 
-  <div class="toolbar">
-    <button style="background:#fef08a" onclick="addNote('#fef08a')">+ Жёлтый</button>
-    <button style="background:#fbcfe8" onclick="addNote('#fbcfe8')">+ Розовый</button>
-    <button style="background:#bae6fd" onclick="addNote('#bae6fd')">+ Голубой</button>
-    <button style="background:#86efac" onclick="addNote('#86efac')">+ Зелёный</button>
-    <button style="background:#fca5a5" onclick="addNote('#fca5a5')">+ Красный</button>
+  <div class="topbar">
+    <div class="toolbar">
+      <button style="background:#fef08a" onclick="addNote('#fef08a')">+ Жёлтый</button>
+      <button style="background:#fbcfe8" onclick="addNote('#fbcfe8')">+ Розовый</button>
+      <button style="background:#bae6fd" onclick="addNote('#bae6fd')">+ Голубой</button>
+      <button style="background:#86efac" onclick="addNote('#86efac')">+ Зелёный</button>
+      <button style="background:#fca5a5" onclick="addNote('#fca5a5')">+ Красный</button>
+    </div>
+    <div class="room-bar">
+      <span id="roomLabel">Комната: ...</span>
+      <button class="invite-btn" onclick="copyInviteLink()">🔗 Пригласить</button>
+      <button class="new-room-btn" onclick="createNewRoom()">+ Новая</button>
+    </div>
   </div>
 
   <div class="board-scroll">
     <div id="board"></div>
   </div>
+
+  <div class="toast" id="toast">Ссылка скопирована!</div>
 
   <nav class="bottom-nav" id="bottomNav">
     <button class="nav-btn active" data-page="schedule">📅<span>Расписание</span></button>
@@ -207,13 +270,14 @@
       getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    const BOT_USERNAME = "desklovebot";
+
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
-    // Прячем заставку через 1.8 сек или по тапу
     const splash = document.getElementById("splash");
     const hideSplash = () => splash.classList.add("hide");
-    setTimeout(hideSplash, 1800);
+    setTimeout(hideSplash, 1600);
     splash.addEventListener("click", hideSplash);
 
     const firebaseConfig = {
@@ -229,6 +293,68 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // Генерация случайного кода комнаты
+    function genRoomId() {
+      const chars = "abcdefghijkmnpqrstuvwxyz23456789";
+      let res = "r_";
+      for (let i = 0; i < 8; i++) {
+        res += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return res;
+    }
+
+    // Достаём roomId из Telegram start_param, URL (?room=...), или localStorage
+    function resolveRoomId() {
+      const fromTg = tg?.initDataUnsafe?.start_param;
+      const urlParams = new URLSearchParams(window.location.search);
+      const fromUrl = urlParams.get("room") || urlParams.get("tgWebAppStartParam");
+      const fromStorage = localStorage.getItem("deskbord_room");
+
+      const raw = (fromTg || fromUrl || fromStorage || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      if (raw) {
+        localStorage.setItem("deskbord_room", raw);
+        return raw;
+      }
+
+      const fresh = genRoomId();
+      localStorage.setItem("deskbord_room", fresh);
+      return fresh;
+    }
+
+    let currentRoom = resolveRoomId();
+    const roomLabel = document.getElementById("roomLabel");
+    const toast = document.getElementById("toast");
+
+    function showToast(text) {
+      toast.textContent = text;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function updateRoomUI() {
+      roomLabel.textContent = `Комната: ${currentRoom}`;
+    }
+    updateRoomUI();
+
+    window.copyInviteLink = async function () {
+      const tgLink = `https://t.me/${BOT_USERNAME}?startapp=${encodeURIComponent(currentRoom)}`;
+      try {
+        await navigator.clipboard.writeText(tgLink);
+        showToast("Ссылка для пары скопирована ❤️");
+      } catch {
+        prompt("Скопируй ссылку и отправь партнёру:", tgLink);
+      }
+    };
+
+    window.createNewRoom = function () {
+      if (!confirm("Создать новый пустой блокнот на двоих? (Старый останется по своей ссылке)")) return;
+      currentRoom = genRoomId();
+      localStorage.setItem("deskbord_room", currentRoom);
+      updateRoomUI();
+      subscribePage(currentPage);
+      showToast("Создана новая комната!");
+    };
+
     const PAGES = ["schedule", "tasks", "dream", "savings", "notes"];
     let currentPage = PAGES.includes(localStorage.getItem("deskbord_page"))
       ? localStorage.getItem("deskbord_page")
@@ -241,7 +367,7 @@
     let unsubscribe = null;
 
     function getNotesCol(page) {
-      return collection(db, "rooms", "our_room", "pages", page, "notes");
+      return collection(db, "rooms", currentRoom, "pages", page, "notes");
     }
 
     function saveNote(note) {
