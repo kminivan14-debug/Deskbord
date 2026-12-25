@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Наша доска</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #2b2623;
+      background-image: radial-gradient(#3f3732 1px, transparent 1px);
+      background-size: 20px 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .toolbar {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+      background: rgba(20, 20, 20, 0.75);
+      padding: 8px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+    .toolbar button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .add-btn { background: #facc15; color: #1c1917; }
+    .note {
+      position: absolute;
+      width: 170px;
+      min-height: 140px;
+      padding: 26px 10px 10px;
+      border-radius: 6px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      touch-action: none;
+    }
+    .note-header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 24px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 0 6px;
+      cursor: grab;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 6px 6px 0 0;
+    }
+    .note-header button {
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      color: rgba(0, 0, 0, 0.55);
+    }
+    .note textarea {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: transparent;
+      resize: none;
+      outline: none;
+      font-size: 14px;
+      line-height: 1.35;
+      color: #1c1917;
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="add-btn" onclick="addNote('#fef08a')">+ Жёлтый</button>
+    <button class="add-btn" style="background:#fbcfe8" onclick="addNote('#fbcfe8')">+ Розовый</button>
+    <button class="add-btn" style="background:#bae6fd" onclick="addNote('#bae6fd')">+ Голубой</button>
+  </div>
+
+  <div id="board"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJMmK0DhkjGn0d808vB-jSh42zmjy9WZ8",
+      authDomain: "deskbord-e6081.firebaseapp.com",
+      projectId: "deskbord-e6081",
+      storageBucket: "deskbord-e6081.firebasestorage.app",
+      messagingSenderId: "788538722588",
+      appId: "1:788538722588:web:06d811c1396874308b92d9",
+      measurementId: "G-T9D9Z2RH6Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const notesCol = collection(db, "rooms", "our_room", "notes");
+    const board = document.getElementById("board");
+    const elements = new Map();
+
+    function saveNote(note) {
+      return setDoc(doc(notesCol, note.id), note);
+    }
+
+    window.addNote = async function (color) {
+      const note = {
+        id: Date.now().toString(),
+        x: 40 + Math.random() * (window.innerWidth - 220),
+        y: 80 + Math.random() * (window.innerHeight - 240),
+        color,
+        text: ""
+      };
+      await saveNote(note);
+    };
+
+    function upsertNoteEl(note) {
+      let el = elements.get(note.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "note";
+
+        const header = document.createElement("div");
+        header.className = "note-header";
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "×";
+        delBtn.onclick = () => deleteDoc(doc(notesCol, note.id));
+        header.appendChild(delBtn);
+
+        const area = document.createElement("textarea");
+        area.placeholder = "Напиши послание...";
+        let typingTimer;
+        area.oninput = () => {
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(() => {
+            saveNote({ ...note, text: area.value });
+          }, 250);
+        };
+
+        let startX, startY, origX, origY, curX = note.x, curY = note.y;
+        header.onpointerdown = (e) => {
+          if (e.target === delBtn) return;
+          header.setPointerCapture(e.pointerId);
+          startX = e.clientX; startY = e.clientY;
+          origX = curX; origY = curY;
+
+          header.onpointermove = (ev) => {
+            curX = origX + (ev.clientX - startX);
+            curY = origY + (ev.clientY - startY);
+            el.style.left = curX + "px";
+            el.style.top = curY + "px";
+          };
+          header.onpointerup = () => {
+            header.onpointermove = null;
+            header.onpointerup = null;
+            saveNote({ ...note, x: curX, y: curY, text: area.value });
+          };
+        };
+
+        el.appendChild(header);
+        el.appendChild(area);
+        board.appendChild(el);
+        elements.set(note.id, el);
+      }
+
+      el.style.left = note.x + "px";
+      el.style.top = note.y + "px";
+      el.style.background = note.color;
+      const area = el.querySelector("textarea");
+      if (document.activeElement !== area) area.value = note.text || "";
+    }
+
+    onSnapshot(notesCol, (snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "removed") {
+          elements.get(change.doc.id)?.remove();
+          elements.delete(change.doc.id);
+        } else {
+          upsertNoteEl({ id: change.doc.id, ...change.doc.data() });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
