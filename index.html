@@ -18,7 +18,6 @@
       color: #f5f5f4;
     }
 
-    /* Экран приветствия при входе */
     .splash {
       position: fixed;
       inset: 0;
@@ -31,26 +30,94 @@
       z-index: 999;
       transition: opacity 0.45s ease, visibility 0.45s ease;
     }
-    .splash.hide {
-      opacity: 0;
-      visibility: hidden;
-    }
-    .splash-heart {
-      font-size: 48px;
-      animation: pulse 1.2s infinite ease-in-out;
-    }
-    .splash-title {
-      font-size: 28px;
-      font-weight: 700;
-      color: #fef08a;
-      letter-spacing: 0.3px;
-    }
+    .splash.hide { opacity: 0; visibility: hidden; }
+    .splash-heart { font-size: 48px; animation: pulse 1.2s infinite ease-in-out; }
+    .splash-title { font-size: 28px; font-weight: 700; color: #fef08a; }
     @keyframes pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.16); }
     }
 
-    /* Верхняя панель: цвета + кнопка пригласить */
+    /* Модалка выбора собеседника / комнаты */
+    .picker {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 13, 12, 0.92);
+      backdrop-filter: blur(10px);
+      z-index: 800;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      padding: 20px;
+      gap: 14px;
+    }
+    .picker.open { display: flex; }
+    .picker-card {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #2b2623;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .picker-title { font-size: 18px; font-weight: 700; color: #fef08a; text-align: center; }
+    .room-list { display: flex; flex-direction: column; gap: 8px; max-height: 50vh; overflow-y: auto; }
+    .room-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .room-item button.open-room {
+      flex: 1;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #f5f5f4;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .room-item small { display: block; color: #a8a29e; font-size: 11px; font-weight: 400; }
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f5f5f4;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .picker-actions { display: flex; gap: 8px; }
+    .picker-actions input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+    .primary-btn {
+      background: #fef08a;
+      color: #1c1917;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
     .topbar {
       position: fixed;
       top: 8px;
@@ -87,14 +154,16 @@
     .room-bar {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
       gap: 6px;
       font-size: 11px;
       color: #d6d3d1;
     }
-    .invite-btn {
+    .pill-btn {
       border: none;
       border-radius: 999px;
-      padding: 5px 12px;
+      padding: 5px 11px;
       font-size: 11px;
       font-weight: 600;
       background: rgba(254, 240, 138, 0.2);
@@ -102,17 +171,12 @@
       border: 1px solid rgba(254, 240, 138, 0.35);
       cursor: pointer;
     }
-    .new-room-btn {
-      border: none;
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 11px;
+    .pill-btn.secondary {
       background: rgba(255, 255, 255, 0.1);
       color: #e7e5e4;
-      cursor: pointer;
+      border-color: transparent;
     }
 
-    /* Удобная сетка ~10 стикеров на экран */
     .board-scroll {
       position: fixed;
       top: 90px;
@@ -130,7 +194,6 @@
       max-width: 560px;
       margin: 0 auto;
     }
-
     .note {
       position: relative;
       min-height: 118px;
@@ -173,7 +236,6 @@
       font-family: inherit;
     }
 
-    /* Всплывающее уведомление */
     .toast {
       position: fixed;
       bottom: 82px;
@@ -185,19 +247,16 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      z-index: 500;
+      z-index: 900;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease;
     }
     .toast.show { opacity: 1; }
 
-    /* Нижнее меню */
     .bottom-nav {
       position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 0; right: 0; bottom: 0;
       height: 68px;
       padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
       background: rgba(20, 20, 20, 0.94);
@@ -221,18 +280,25 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      transition: background 0.15s ease, color 0.15s ease;
     }
-    .nav-btn.active {
-      background: rgba(250, 204, 21, 0.16);
-      color: #fef08a;
-    }
+    .nav-btn.active { background: rgba(250, 204, 21, 0.16); color: #fef08a; }
   </style>
 </head>
 <body>
   <div class="splash" id="splash">
     <div class="splash-heart">❤️</div>
     <div class="splash-title">Доска Любви</div>
+  </div>
+
+  <div class="picker" id="picker">
+    <div class="picker-card">
+      <div class="picker-title">С кем открываем доску?</div>
+      <div class="room-list" id="roomList"></div>
+      <div class="picker-actions">
+        <input id="newRoomTitle" placeholder="Имя (например: Девушка, Брат)" />
+        <button class="primary-btn" onclick="createRoomFromInput()">+ Создать</button>
+      </div>
+    </div>
   </div>
 
   <div class="topbar">
@@ -244,16 +310,12 @@
       <button style="background:#fca5a5" onclick="addNote('#fca5a5')">+ Красный</button>
     </div>
     <div class="room-bar">
-      <span id="roomLabel">Комната: ...</span>
-      <button class="invite-btn" onclick="copyInviteLink()">🔗 Пригласить</button>
-      <button class="new-room-btn" onclick="createNewRoom()">+ Новая</button>
+      <button class="pill-btn secondary" onclick="openPicker()">👥 <span id="roomLabel">Выбрать</span></button>
+      <button class="pill-btn" onclick="copyInviteLink()">🔗 Пригласить</button>
     </div>
   </div>
 
-  <div class="board-scroll">
-    <div id="board"></div>
-  </div>
-
+  <div class="board-scroll"><div id="board"></div></div>
   <div class="toast" id="toast">Ссылка скопирована!</div>
 
   <nav class="bottom-nav" id="bottomNav">
@@ -271,13 +333,12 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const BOT_USERNAME = "desklovebot";
-
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
 
     const splash = document.getElementById("splash");
     const hideSplash = () => splash.classList.add("hide");
-    setTimeout(hideSplash, 1600);
+    setTimeout(hideSplash, 1400);
     splash.addEventListener("click", hideSplash);
 
     const firebaseConfig = {
@@ -292,37 +353,72 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    const tgUserId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : null;
 
-    // Генерация случайного кода комнаты
+    const STORAGE_ROOMS_KEY = "deskbord_rooms_v1";
+    const STORAGE_ACTIVE_KEY = "deskbord_active_room_v1";
+
     function genRoomId() {
       const chars = "abcdefghijkmnpqrstuvwxyz23456789";
       let res = "r_";
-      for (let i = 0; i < 8; i++) {
-        res += chars[Math.floor(Math.random() * chars.length)];
-      }
+      for (let i = 0; i < 8; i++) res += chars[Math.floor(Math.random() * chars.length)];
       return res;
     }
 
-    // Достаём roomId из Telegram start_param, URL (?room=...), или localStorage
-    function resolveRoomId() {
-      const fromTg = tg?.initDataUnsafe?.start_param;
-      const urlParams = new URLSearchParams(window.location.search);
-      const fromUrl = urlParams.get("room") || urlParams.get("tgWebAppStartParam");
-      const fromStorage = localStorage.getItem("deskbord_room");
-
-      const raw = (fromTg || fromUrl || fromStorage || "").replace(/[^a-zA-Z0-9_-]/g, "");
-      if (raw) {
-        localStorage.setItem("deskbord_room", raw);
-        return raw;
-      }
-
-      const fresh = genRoomId();
-      localStorage.setItem("deskbord_room", fresh);
-      return fresh;
+    function loadLocalRooms() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_ROOMS_KEY) || "[]"); }
+      catch { return []; }
     }
 
-    let currentRoom = resolveRoomId();
+    function saveLocalRooms(rooms) {
+      localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms));
+    }
+
+    let rooms = loadLocalRooms();
+    let cloudRoomsUnsub = null;
+
+    function upsertRoomLocal(id, title) {
+      const cleanId = String(id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!cleanId) return;
+      const existing = rooms.find((r) => r.id === cleanId);
+      if (existing) {
+        if (title && existing.title === existing.id) existing.title = title;
+      } else {
+        rooms.push({ id: cleanId, title: title || cleanId });
+      }
+      saveLocalRooms(rooms);
+      if (tgUserId) {
+        const item = rooms.find((r) => r.id === cleanId);
+        setDoc(doc(db, "users", tgUserId, "rooms", cleanId), { title: item.title }, { merge: true }).catch(() => {});
+      }
+    }
+
+    function parseStartParam() {
+      const raw = tg?.initDataUnsafe?.start_param
+        || new URLSearchParams(window.location.search).get("startapp")
+        || new URLSearchParams(window.location.search).get("room")
+        || "";
+      if (!raw) return null;
+      // Поддержка формата r_abc123__Девушка
+      const [idPart, titlePart] = raw.split("__");
+      const cleanId = idPart.replace(/[^a-zA-Z0-9_-]/g, "");
+      const cleanTitle = titlePart ? decodeURIComponent(titlePart).replace(/[_-]+/g, " ").trim() : cleanId;
+      return cleanId ? { id: cleanId, title: cleanTitle || cleanId } : null;
+    }
+
+    const startRoom = parseStartParam();
+    if (startRoom) upsertRoomLocal(startRoom.id, startRoom.title);
+
+    let currentRoom = startRoom?.id || localStorage.getItem(STORAGE_ACTIVE_KEY) || rooms[0]?.id || null;
+    if (!currentRoom) {
+      currentRoom = genRoomId();
+      upsertRoomLocal(currentRoom, "Моя комната");
+    }
+    localStorage.setItem(STORAGE_ACTIVE_KEY, currentRoom);
+
     const roomLabel = document.getElementById("roomLabel");
+    const picker = document.getElementById("picker");
+    const roomList = document.getElementById("roomList");
     const toast = document.getElementById("toast");
 
     function showToast(text) {
@@ -331,38 +427,75 @@
       setTimeout(() => toast.classList.remove("show"), 2000);
     }
 
-    function updateRoomUI() {
-      roomLabel.textContent = `Комната: ${currentRoom}`;
+    function currentRoomTitle() {
+      return rooms.find((r) => r.id === currentRoom)?.title || currentRoom;
     }
-    updateRoomUI();
 
-    window.copyInviteLink = async function () {
-      const tgLink = `https://t.me/${BOT_USERNAME}?startapp=${encodeURIComponent(currentRoom)}`;
-      try {
-        await navigator.clipboard.writeText(tgLink);
-        showToast("Ссылка для пары скопирована ❤️");
-      } catch {
-        prompt("Скопируй ссылку и отправь партнёру:", tgLink);
-      }
+    function updateRoomUI() {
+      roomLabel.textContent = currentRoomTitle();
+    }
+
+    function renderPicker() {
+      roomList.innerHTML = "";
+      rooms.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "room-item";
+
+        const btn = document.createElement("button");
+        btn.className = "open-room";
+        btn.innerHTML = `${r.title}${r.id === currentRoom ? " (активна)" : ""}<small>${r.id}</small>`;
+        btn.onclick = () => selectRoom(r.id);
+
+        const renameBtn = document.createElement("button");
+        renameBtn.className = "mini-btn";
+        renameBtn.textContent = "✏️";
+        renameBtn.onclick = () => {
+          const next = prompt("Как назвать комнату?", r.title);
+          if (!next) return;
+          r.title = next.trim();
+          saveLocalRooms(rooms);
+          if (tgUserId) setDoc(doc(db, "users", tgUserId, "rooms", r.id), { title: r.title }, { merge: true }).catch(() => {});
+          updateRoomUI();
+          renderPicker();
+        };
+
+        row.appendChild(btn);
+        row.appendChild(renameBtn);
+        roomList.appendChild(row);
+      });
+    }
+
+    window.openPicker = function () {
+      renderPicker();
+      picker.classList.add("open");
     };
 
-    window.createNewRoom = function () {
-      if (!confirm("Создать новый пустой блокнот на двоих? (Старый останется по своей ссылке)")) return;
-      currentRoom = genRoomId();
-      localStorage.setItem("deskbord_room", currentRoom);
-      updateRoomUI();
-      subscribePage(currentPage);
-      showToast("Создана новая комната!");
+    window.createRoomFromInput = function () {
+      const input = document.getElementById("newRoomTitle");
+      const title = (input.value || "").trim() || "Новая комната";
+      const id = genRoomId();
+      upsertRoomLocal(id, title);
+      input.value = "";
+      selectRoom(id);
+    };
+
+    window.copyInviteLink = async function () {
+      const label = encodeURIComponent(currentRoomTitle().replace(/\s+/g, "_"));
+      const link = `https://t.me/${BOT_USERNAME}?startapp=${encodeURIComponent(currentRoom)}__${label}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("Ссылка-приглашение скопирована!");
+      } catch {
+        prompt("Скопируй ссылку:", link);
+      }
     };
 
     const PAGES = ["schedule", "tasks", "dream", "savings", "notes"];
     let currentPage = PAGES.includes(localStorage.getItem("deskbord_page"))
-      ? localStorage.getItem("deskbord_page")
-      : "schedule";
+      ? localStorage.getItem("deskbord_page") : "schedule";
 
     const board = document.getElementById("board");
     const navButtons = [...document.querySelectorAll(".nav-btn")];
-
     let elements = new Map();
     let unsubscribe = null;
 
@@ -375,11 +508,7 @@
     }
 
     window.addNote = async function (color) {
-      const note = {
-        id: Date.now().toString(),
-        color,
-        text: ""
-      };
+      const note = { id: Date.now().toString(), color, text: "" };
       await saveNote(note);
     };
 
@@ -388,10 +517,8 @@
       if (!el) {
         el = document.createElement("div");
         el.className = "note";
-
         const header = document.createElement("div");
         header.className = "note-header";
-
         const delBtn = document.createElement("button");
         delBtn.textContent = "×";
         delBtn.onclick = () => deleteDoc(doc(getNotesCol(currentPage), note.id));
@@ -402,17 +529,13 @@
         let typingTimer;
         area.oninput = () => {
           clearTimeout(typingTimer);
-          typingTimer = setTimeout(() => {
-            saveNote({ id: note.id, color: note.color, text: area.value });
-          }, 250);
+          typingTimer = setTimeout(() => saveNote({ id: note.id, color: note.color, text: area.value }), 250);
         };
-
         el.appendChild(header);
         el.appendChild(area);
         board.appendChild(el);
         elements.set(note.id, el);
       }
-
       el.style.background = note.color || "#fef08a";
       const area = el.querySelector("textarea");
       if (document.activeElement !== area) area.value = note.text || "";
@@ -422,11 +545,7 @@
       if (unsubscribe) unsubscribe();
       board.innerHTML = "";
       elements.clear();
-
-      navButtons.forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.page === page);
-      });
-
+      navButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.page === page));
       unsubscribe = onSnapshot(getNotesCol(page), (snapshot) => {
         snapshot.docChanges().forEach((change) => {
           if (change.type === "removed") {
@@ -439,6 +558,14 @@
       });
     }
 
+    function selectRoom(id) {
+      currentRoom = id;
+      localStorage.setItem(STORAGE_ACTIVE_KEY, currentRoom);
+      picker.classList.remove("open");
+      updateRoomUI();
+      subscribePage(currentPage);
+    }
+
     navButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         currentPage = btn.dataset.page;
@@ -447,7 +574,28 @@
       });
     });
 
+    if (tgUserId) {
+      cloudRoomsUnsub = onSnapshot(collection(db, "users", tgUserId, "rooms"), (snap) => {
+        snap.docChanges().forEach((ch) => {
+          if (ch.type !== "removed") {
+            const title = ch.doc.data()?.title || ch.doc.id;
+            const existing = rooms.find((r) => r.id === ch.doc.id);
+            if (!existing) rooms.push({ id: ch.doc.id, title });
+            else existing.title = title;
+          }
+        });
+        saveLocalRooms(rooms);
+        updateRoomUI();
+        if (picker.classList.contains("open")) renderPicker();
+      });
+    }
+
+    updateRoomUI();
     subscribePage(currentPage);
+    // Если комнат уже 2 и более и не пришли по прямой ссылке — сразу предлагаем выбрать
+    if (!startRoom && rooms.length > 1) {
+      setTimeout(openPicker, 1450);
+    }
   </script>
 </body>
 </html>
