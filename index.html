@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Доска Любви</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #2b2623;
+      background-image: radial-gradient(#4a403a 1px, transparent 1px);
+      background-size: 20px 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #f5f5f4;
+    }
+
+    /* Экран приветствия при входе */
+    .splash {
+      position: fixed;
+      inset: 0;
+      background: #2b2623;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 999;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    .splash.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .splash-heart {
+      font-size: 48px;
+      animation: pulse 1.2s infinite ease-in-out;
+    }
+    .splash-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fef08a;
+      letter-spacing: 0.3px;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    /* Верхняя панель цветов */
+    .toolbar {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 96vw;
+      z-index: 200;
+      background: rgba(20, 20, 20, 0.85);
+      padding: 8px 10px;
+      border-radius: 22px;
+      backdrop-filter: blur(8px);
+    }
+    .toolbar button {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: pointer;
+      color: #1c1917;
+    }
+
+    /* Удобная сетка ~10 стикеров на экран */
+    .board-scroll {
+      position: fixed;
+      top: 64px;
+      bottom: 68px;
+      left: 0;
+      right: 0;
+      overflow-y: auto;
+      padding: 8px 10px 20px;
+      -webkit-overflow-scrolling: touch;
+    }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .note {
+      position: relative;
+      min-height: 118px;
+      padding: 24px 10px 10px;
+      border-radius: 10px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+    }
+    .note-header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 22px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      padding: 0 7px;
+      background: rgba(0, 0, 0, 0.08);
+      border-radius: 10px 10px 0 0;
+    }
+    .note-header button {
+      border: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      color: rgba(0, 0, 0, 0.6);
+      line-height: 1;
+    }
+    .note textarea {
+      width: 100%;
+      flex: 1;
+      border: none;
+      background: transparent;
+      resize: none;
+      outline: none;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #1c1917;
+      font-family: inherit;
+    }
+
+    /* Нижнее меню */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 68px;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: rgba(20, 20, 20, 0.94);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      z-index: 300;
+    }
+    .nav-btn {
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: #a8a29e;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .nav-btn.active {
+      background: rgba(250, 204, 21, 0.16);
+      color: #fef08a;
+    }
+  </style>
+</head>
+<body>
+  <div class="splash" id="splash">
+    <div class="splash-heart">❤️</div>
+    <div class="splash-title">Доска Любви</div>
+  </div>
+
+  <div class="toolbar">
+    <button style="background:#fef08a" onclick="addNote('#fef08a')">+ Жёлтый</button>
+    <button style="background:#fbcfe8" onclick="addNote('#fbcfe8')">+ Розовый</button>
+    <button style="background:#bae6fd" onclick="addNote('#bae6fd')">+ Голубой</button>
+    <button style="background:#86efac" onclick="addNote('#86efac')">+ Зелёный</button>
+    <button style="background:#fca5a5" onclick="addNote('#fca5a5')">+ Красный</button>
+  </div>
+
+  <div class="board-scroll">
+    <div id="board"></div>
+  </div>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-page="schedule">📅<span>Расписание</span></button>
+    <button class="nav-btn" data-page="tasks">✅<span>Дела</span></button>
+    <button class="nav-btn" data-page="dream">✨<span>Мечта</span></button>
+    <button class="nav-btn" data-page="savings">💰<span>Копим</span></button>
+    <button class="nav-btn" data-page="notes">📝<span>Заметки</span></button>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    // Прячем заставку через 1.8 сек или по тапу
+    const splash = document.getElementById("splash");
+    const hideSplash = () => splash.classList.add("hide");
+    setTimeout(hideSplash, 1800);
+    splash.addEventListener("click", hideSplash);
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJMmK0DhkjGn0d808vB-jSh42zmjy9WZ8",
+      authDomain: "deskbord-e6081.firebaseapp.com",
+      projectId: "deskbord-e6081",
+      storageBucket: "deskbord-e6081.firebasestorage.app",
+      messagingSenderId: "788538722588",
+      appId: "1:788538722588:web:06d811c1396874308b92d9",
+      measurementId: "G-T9D9Z2RH6Q"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const PAGES = ["schedule", "tasks", "dream", "savings", "notes"];
+    let currentPage = PAGES.includes(localStorage.getItem("deskbord_page"))
+      ? localStorage.getItem("deskbord_page")
+      : "schedule";
+
+    const board = document.getElementById("board");
+    const navButtons = [...document.querySelectorAll(".nav-btn")];
+
+    let elements = new Map();
+    let unsubscribe = null;
+
+    function getNotesCol(page) {
+      return collection(db, "rooms", "our_room", "pages", page, "notes");
+    }
+
+    function saveNote(note) {
+      return setDoc(doc(getNotesCol(currentPage), note.id), note);
+    }
+
+    window.addNote = async function (color) {
+      const note = {
+        id: Date.now().toString(),
+        color,
+        text: ""
+      };
+      await saveNote(note);
+    };
+
+    function upsertNoteEl(note) {
+      let el = elements.get(note.id);
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "note";
+
+        const header = document.createElement("div");
+        header.className = "note-header";
+
+        const delBtn = document.createElement("button");
+        delBtn.textContent = "×";
+        delBtn.onclick = () => deleteDoc(doc(getNotesCol(currentPage), note.id));
+        header.appendChild(delBtn);
+
+        const area = document.createElement("textarea");
+        area.placeholder = "Напиши...";
+        let typingTimer;
+        area.oninput = () => {
+          clearTimeout(typingTimer);
+          typingTimer = setTimeout(() => {
+            saveNote({ id: note.id, color: note.color, text: area.value });
+          }, 250);
+        };
+
+        el.appendChild(header);
+        el.appendChild(area);
+        board.appendChild(el);
+        elements.set(note.id, el);
+      }
+
+      el.style.background = note.color || "#fef08a";
+      const area = el.querySelector("textarea");
+      if (document.activeElement !== area) area.value = note.text || "";
+    }
+
+    function subscribePage(page) {
+      if (unsubscribe) unsubscribe();
+      board.innerHTML = "";
+      elements.clear();
+
+      navButtons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.page === page);
+      });
+
+      unsubscribe = onSnapshot(getNotesCol(page), (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === "removed") {
+            elements.get(change.doc.id)?.remove();
+            elements.delete(change.doc.id);
+          } else {
+            upsertNoteEl({ id: change.doc.id, ...change.doc.data() });
+          }
+        });
+      });
+    }
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentPage = btn.dataset.page;
+        localStorage.setItem("deskbord_page", currentPage);
+        subscribePage(currentPage);
+      });
+    });
+
+    subscribePage(currentPage);
+  </script>
+</body>
+</html>
